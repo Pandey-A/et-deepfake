@@ -1,0 +1,107 @@
+services:
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - app
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD}
+    networks:
+      - app
+
+  deepfake-backend:
+    build:
+      context: ./deepfake_backend
+    restart: unless-stopped
+    environment:
+      PORT: "5003"
+      VIDEO_API_URL: ${VIDEO_ANALYSIS_BASE}/predict/video
+      AUDIO_CONVERT_URL: ${AUDIO_ANALYSIS_BASE}/convert
+      AUDIO_PREDICT_URL: ${AUDIO_ANALYSIS_BASE}/predict
+    volumes:
+      - deepfake_downloads:/app/downloads
+    networks:
+      - app
+
+  server:
+    build:
+      context: ./server
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "5001"
+      MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongodb:27017/et-deepfake?authSource=admin
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      EMAIL_VERIFY_SECRET: ${EMAIL_VERIFY_SECRET}
+      FRONTEND_URL: https://elevatetrust.in
+      CORS_ORIGINS: https://elevatetrust.in
+      VIDEO_ANALYSIS_BASE: ${VIDEO_ANALYSIS_BASE}
+      AUDIO_ANALYSIS_BASE: ${AUDIO_ANALYSIS_BASE}
+      DEEPFAKE_ANALYSIS_BASE: http://deepfake-backend:5003
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      SMTP_SECURE: ${SMTP_SECURE}
+      EMAIL_FROM: ${EMAIL_FROM}
+    depends_on:
+      - mongodb
+      - redis
+      - deepfake-backend
+    networks:
+      - app
+
+  client:
+    build:
+      context: ./client_new
+      dockerfile: Dockerfile.prod
+      args:
+        NEXT_PUBLIC_API_URL: https://api.elevatetrust.in/api
+    restart: unless-stopped
+    networks:
+      - app
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - certbot_www:/var/www/certbot:ro
+      - certbot_conf:/etc/letsencrypt:ro
+    depends_on:
+      - client
+      - server
+    networks:
+      - app
+
+  certbot:
+    image: certbot/certbot:latest
+    volumes:
+      - certbot_www:/var/www/certbot
+      - certbot_conf:/etc/letsencrypt
+    entrypoint: /bin/sh
+    command: -c "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h; done"
+    networks:
+      - app
+
+networks:
+  app:
+    driver: bridge
+
+volumes:
+  mongo_data:
+  deepfake_downloads:
+  certbot_www:
+  certbot_conf:

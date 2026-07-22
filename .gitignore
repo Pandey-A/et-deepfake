@@ -1,0 +1,22 @@
+node_modules/
+dist/
+build/
+.next/
+out/
+.DS_Store
+*.log
+
+# Secrets — never commit
+.env
+.env.local
+server/.env
+client_new/.env.production
+
+# Allow templates
+!.env.production.example
+!server/.env.example
+!client_new/.env.production.example
+
+# SSL / runtime data on server
+certbot/
+nginx/conf.d/elevatetrust.conf

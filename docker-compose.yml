@@ -1,0 +1,90 @@
+services:
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+  mock-video:
+    build:
+      context: ./deepfake_backend
+    command: ["python", "mock_video_service.py"]
+    restart: unless-stopped
+    ports:
+      - "5006:5006"
+
+  mock-audio:
+    build:
+      context: ./deepfake_backend
+    command: ["python", "mock_audio_service.py"]
+    restart: unless-stopped
+    environment:
+      PORT: "5010"
+    ports:
+      - "5010:5010"
+
+  deepfake-backend:
+    build:
+      context: ./deepfake_backend
+    restart: unless-stopped
+    environment:
+      PORT: "5003"
+      VIDEO_API_URL: http://mock-video:5006/predict/video
+      AUDIO_CONVERT_URL: http://mock-audio:5010/convert
+      AUDIO_PREDICT_URL: http://mock-audio:5010/predict
+    ports:
+      - "5003:5003"
+    volumes:
+      - deepfake_downloads:/app/downloads
+    depends_on:
+      - mock-video
+      - mock-audio
+
+  server:
+    build:
+      context: ./server
+    restart: unless-stopped
+    env_file:
+      - ./server/.env
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/et-deepfake
+      REDIS_URL: redis://redis:6379
+      VIDEO_ANALYSIS_BASE: http://mock-video:5006
+      AUDIO_ANALYSIS_BASE: http://mock-audio:5010
+      DEEPFAKE_ANALYSIS_BASE: http://deepfake-backend:5003
+      CORS_ORIGINS: http://localhost:3000
+      FRONTEND_URL: http://localhost:3000
+    ports:
+      - "5001:5001"
+    depends_on:
+      - mongodb
+      - redis
+      - mock-video
+      - mock-audio
+      - deepfake-backend
+
+  client:
+    build:
+      context: ./client_new
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:5001/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - server
+
+volumes:
+  mongo_data:
+  deepfake_downloads:
