@@ -24,12 +24,23 @@ if [[ ! "$EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
   exit 1
 fi
 
-if [[ "$EMAIL" == *@elevatetrust.in && "$EMAIL" == you@* ]]; then
-  echo "Replace placeholder CERTBOT_EMAIL in .env with your real email address."
+# Always use HTTP bootstrap config before requesting certificates.
+if [[ -f nginx/conf.d/elevatetrust.conf ]]; then
+  rm -f nginx/conf.d/elevatetrust.conf
+fi
+if [[ ! -f nginx/conf.d/elevatetrust.bootstrap.conf ]]; then
+  echo "Missing nginx/conf.d/elevatetrust.bootstrap.conf"
   exit 1
 fi
 
 docker compose -f docker-compose.prod.yml up -d nginx
+sleep 2
+
+if ! curl -fsS -o /dev/null -H "Host: elevatetrust.in" http://127.0.0.1/; then
+  echo "Nginx is not responding on port 80. Fix nginx before running certbot."
+  docker compose -f docker-compose.prod.yml logs nginx --tail 30
+  exit 1
+fi
 
 docker compose -f docker-compose.prod.yml run --rm --entrypoint certbot certbot certonly \
   --webroot \
