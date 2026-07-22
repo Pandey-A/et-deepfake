@@ -14,6 +14,20 @@ source .env
 set +a
 
 EMAIL="${CERTBOT_EMAIL:?Set CERTBOT_EMAIL in .env}"
+EMAIL="${EMAIL//\"/}"
+EMAIL="${EMAIL//\'}"
+EMAIL="$(echo "$EMAIL" | tr -d '[:space:]')"
+
+if [[ ! "$EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
+  echo "Invalid CERTBOT_EMAIL in .env: '$EMAIL'"
+  echo "Use a real email address, e.g. CERTBOT_EMAIL=yourname@gmail.com"
+  exit 1
+fi
+
+if [[ "$EMAIL" == *@elevatetrust.in && "$EMAIL" == you@* ]]; then
+  echo "Replace placeholder CERTBOT_EMAIL in .env with your real email address."
+  exit 1
+fi
 
 docker compose -f docker-compose.prod.yml up -d nginx
 
