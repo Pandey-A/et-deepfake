@@ -9,9 +9,8 @@
 ## 2) Current Backend Topology
 - Main API service (Node/Express): user auth, admin routes, quota checks, proxying to model services.
 - Deepfake orchestration service (Python/Flask in deepfake_backend): URL ingestion (YouTube/Instagram/LinkedIn), download, fan-out to face/audio services.
-- Model services (external or local):
-  - Video/Image model endpoint (port 5006 in current defaults).
-  - Audio conversion/predict endpoint (port 5000 in current defaults).
+- Model services (external, **port 5009**):
+  - Video/Image/Audio model endpoint: `http://103.22.140.216:5009`
 
 ## 3) Recommended Target Architecture
 - API Gateway Layer: existing Node service remains the public entrypoint.

@@ -210,7 +210,7 @@ JWT_SECRET=<openssl-rand-hex-32>
 EMAIL_VERIFY_SECRET=<openssl-rand-hex-32>
 
 VIDEO_ANALYSIS_BASE=http://103.22.140.216:5009
-AUDIO_ANALYSIS_BASE=http://103.22.140.216:5010
+AUDIO_ANALYSIS_BASE=http://103.22.140.216:5009
 
 SMTP_HOST=smtp.resend.com
 SMTP_PORT=587
@@ -362,7 +362,8 @@ Check Mongo/Redis connectivity and `.env` values.
 
 ### Video analysis fails
 
-- Confirm ML server at `VIDEO_ANALYSIS_BASE` is reachable from EC2
+- Confirm ML backend at `http://103.22.140.216:5009` is reachable from EC2 (port **5009**)
+- Endpoints: `/predict/video`, `/predict/image`, `/convert`, `/predict`
 - Check server logs for upstream proxy errors
 
 ---

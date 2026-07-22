@@ -9,8 +9,8 @@ app = Flask(__name__)
 CORS(app)
 
 VIDEO_API_URL = os.getenv("VIDEO_API_URL", "http://103.22.140.216:5009/predict/video")
-AUDIO_CONVERT_URL = os.getenv("AUDIO_CONVERT_URL", "http://127.0.0.1:5000/convert")
-AUDIO_PREDICT_URL = os.getenv("AUDIO_PREDICT_URL", "http://127.0.0.1:5000/predict")
+AUDIO_CONVERT_URL = os.getenv("AUDIO_CONVERT_URL", "http://103.22.140.216:5009/convert")
+AUDIO_PREDICT_URL = os.getenv("AUDIO_PREDICT_URL", "http://103.22.140.216:5009/predict")
 
 def detect_platform(url):
     netloc = urlparse(url).netloc.lower()
