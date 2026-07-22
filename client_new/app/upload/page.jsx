@@ -13,6 +13,35 @@ import "react-toastify/dist/ReactToastify.css";
 const VIDEO_MODEL_API_URL = "http://103.22.140.216:5009/predict/video";
 const IMAGE_MODEL_API_URL = "http://103.22.140.216:5009/predict/image";
 
+function roundNum(value, decimals = 2) {
+  if (typeof value !== "number" || Number.isNaN(value)) return value;
+  const factor = 10 ** decimals;
+  return Math.round(value * factor) / factor;
+}
+
+function formatScore(value, decimals = 2) {
+  if (typeof value !== "number" || Number.isNaN(value)) return "N/A";
+  return roundNum(value, decimals).toFixed(decimals);
+}
+
+function normalizeAudioAnalysis(audioAnalysis) {
+  if (!audioAnalysis) return null;
+  return {
+    ...audioAnalysis,
+    overall_score: typeof audioAnalysis.overall_score === "number"
+      ? roundNum(audioAnalysis.overall_score)
+      : audioAnalysis.overall_score,
+    segments: Array.isArray(audioAnalysis.segments)
+      ? audioAnalysis.segments.map((seg) => ({
+          ...seg,
+          confidence: typeof seg.confidence === "number"
+            ? roundNum(seg.confidence)
+            : seg.confidence,
+        }))
+      : audioAnalysis.segments,
+  };
+}
+
 function normalizeVideoResult(videoData) {
   const avgFace = typeof videoData?.avg_face_manipulation === "number"
     ? videoData.avg_face_manipulation
@@ -44,7 +73,7 @@ function normalizeVideoResult(videoData) {
     avg_face: avgFace,
     avg_lips: avgLips,
     video_segments: videoData?.video_segments || videoData?.segments || [],
-    audio_analysis: videoData?.audio_analysis || null,
+    audio_analysis: normalizeAudioAnalysis(videoData?.audio_analysis),
   };
 }
 
@@ -241,7 +270,7 @@ function VerdictReport({ videoResult, imageResult }) {
                       fontWeight: 800, fontSize: "1.2rem", color: "#111",
                       boxShadow: "inset 0 2px 6px rgba(0,0,0,0.05)"
                     }}>
-                      {(videoResult.audio_analysis.prediction?.includes("Fake") ? videoResult.audio_analysis.overall_score : 100 - (videoResult.audio_analysis.overall_score || 0)).toFixed(0)}%
+                      {formatScore(videoResult.audio_analysis.prediction?.includes("Fake") ? videoResult.audio_analysis.overall_score : 100 - (videoResult.audio_analysis.overall_score || 0))}%
                     </div>
                   </div>
                   <span style={{ fontSize: "0.7rem", color: "#888", fontWeight: 600, marginTop: 8, display: "block" }}>CONFIDENCE</span>
@@ -284,7 +313,7 @@ function VerdictReport({ videoResult, imageResult }) {
                                 {seg.prediction.toUpperCase()}
                               </span>
                             </td>
-                            <td style={{ padding: "12px", fontWeight: 600, color: "#111" }}>{seg.confidence}%</td>
+                            <td style={{ padding: "12px", fontWeight: 600, color: "#111" }}>{formatScore(seg.confidence)}%</td>
                           </tr>
                         ))}
                       </tbody>
